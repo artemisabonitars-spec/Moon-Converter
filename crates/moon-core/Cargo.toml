@@ -1,0 +1,19 @@
+[package]
+name = "moon-core"
+description = "Motor DSP y contenedores de audio de alta fidelidad para Moon Converter (DFF, DSF, PCM a DSD, SACD ISO, metadatos y recorte de silencios)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+rayon.workspace = true
+rustfft.workspace = true
+symphonia.workspace = true
+id3.workspace = true
+hound.workspace = true
+base64.workspace = true
+encoding_rs.workspace = true

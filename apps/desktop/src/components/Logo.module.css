@@ -1,0 +1,29 @@
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.24em;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.moon {
+  display: inline-flex;
+  align-items: baseline;
+  font-weight: var(--fw-semibold);
+}
+
+.o {
+  display: inline-flex;
+  align-items: center;
+  width: 0.54em;
+  height: 0.54em;
+  margin: 0 0.015em;
+  transform: translateY(0.03em);
+}
+
+.sub {
+  font-weight: var(--fw-light);
+  color: var(--text-2);
+}

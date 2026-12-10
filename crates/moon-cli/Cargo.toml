@@ -1,0 +1,17 @@
+[package]
+name = "moon-cli"
+description = "Interfaz de línea de comandos para Moon Converter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "moon-converter"
+path = "src/main.rs"
+
+[dependencies]
+moon-core.workspace = true
+clap.workspace = true
+serde_json.workspace = true

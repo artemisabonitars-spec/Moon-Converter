@@ -1,0 +1,96 @@
+/*
+ * Moon Converter — tokens de diseño monocromo (familia Moon Player).
+ * Estética minimalista en blancos y negros puros con indicadores discretos de señal.
+ */
+
+:root {
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
+
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  --tracking-tight: -0.022em;
+  --tracking-wide: 0.08em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --topbar-h: 58px;
+  --inspector-w: clamp(390px, 38vw, 520px);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur: 220ms;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --bg-elev: #121212;
+  --bg-elev-2: #1a1a1a;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.095);
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f3f3f0;
+  --text-2: rgba(243, 243, 240, 0.64);
+  --text-3: rgba(243, 243, 240, 0.42);
+  --inverse-bg: #f3f3f0;
+  --inverse-text: #0a0a0a;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --cover-placeholder: #1c1c1c;
+
+  /* Indicadores sutiles de ruta de señal (idénticos a Moon Player) */
+  --q-dsd: #b9a6ff;
+  --q-lossless: #7fd8a4;
+  --q-processed: #f2c66d;
+  --danger: #ff6b6b;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafaf8;
+  --bg-elev: #ffffff;
+  --bg-elev-2: #f1f1ee;
+  --bg-hover: rgba(10, 10, 10, 0.045);
+  --bg-active: rgba(10, 10, 10, 0.085);
+  --line: rgba(10, 10, 10, 0.085);
+  --line-strong: rgba(10, 10, 10, 0.18);
+  --text: #0a0a0a;
+  --text-2: rgba(10, 10, 10, 0.62);
+  --text-3: rgba(10, 10, 10, 0.42);
+  --inverse-bg: #0a0a0a;
+  --inverse-text: #fafaf8;
+  --scrim: rgba(250, 250, 248, 0.65);
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --cover-placeholder: #e9e9e5;
+
+  --q-dsd: #6b4fe0;
+  --q-lossless: #1f9a5a;
+  --q-processed: #b07d0d;
+  --danger: #d92d20;
+}

@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Permisos predeterminados de Moon Converter","local":true,"windows":["main"],"permissions":["core:default","dialog:default","opener:default"]}}
