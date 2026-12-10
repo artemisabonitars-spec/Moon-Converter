@@ -31,9 +31,11 @@
     "active": true,
     "targets": ["nsis"],
     "category": "Music",
+    "publisher": "Sara Artemisa R.",
     "shortDescription": "Convertidor de audio de alta fidelidad (DFF, DSF, PCM a DSD y SACD ISO)",
     "copyright": "© 2026 Sara Artemisa R. · MIT",
     "license": "MIT",
+    "licenseFile": "../../../LICENSE",
     "resources": {
       "../../../LICENSE": "LICENSE.txt",
       "../../../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md"
