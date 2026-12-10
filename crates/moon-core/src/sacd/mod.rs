@@ -381,7 +381,7 @@ fn parse_area(
     let frame_format = toc0[21] & 0x0F;
     let is_dst = frame_format == FRAME_FORMAT_DST;
     let channels = (toc0[32] as u16).max(if kind == SacdAreaKind::Stereo { 2 } else { 6 });
-    let track_count = toc0[70] as usize;
+    let track_count = toc0[69] as usize;
     let charset = toc0[90];
 
     let mut trl1: Option<[u8; SACD_LSN_SIZE]> = None;
@@ -513,25 +513,27 @@ fn parse_track_text(ttxt: &[u8], track_idx: usize, charset: u8) -> (String, Stri
         return (title, performer, composer);
     }
 
-    // Cada bloque de texto de pista comienza con el número de elementos (u8) + 3 bytes reservados o elementos (tipo, 0, texto\0)
+    // Cada bloque de texto de pista comienza con el número de elementos (u8) + 3 bytes reservados,
+    // seguido de elementos alineados a 4 bytes: (item_type: u8, flags/0x20: u8, texto\0, padding 0x00...).
     let mut cur = start_pos;
     let item_count = ttxt[cur] as usize;
-    cur += 4; // count + 3 bytes reserved en Scarlet Book
+    cur += 4;
 
     for _ in 0..item_count.min(16) {
+        while cur < ttxt.len() && ttxt[cur] == 0 {
+            cur += 1;
+        }
         if cur + 2 >= ttxt.len() {
             break;
         }
         let item_type = ttxt[cur];
-        if item_type == 0 {
-            break;
-        }
-        cur += 2; // item_type + reserved
+        cur += 2; // item_type + flag/espacio (ej. 0x20 o 0x00)
         let text = read_c_string(ttxt, &mut cur, charset);
         match item_type {
             0x01 if title.is_empty() => title = text,
             0x02 if performer.is_empty() => performer = text,
-            0x04 if composer.is_empty() => composer = text,
+            0x03 if composer.is_empty() => composer = text,
+            0x04 => composer = text,
             _ => {}
         }
     }

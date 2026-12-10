@@ -406,7 +406,7 @@ fn sacd_iso_parsing_and_lossless_extraction_works() {
     atoc[20] = 0x04; // 2.8224 MHz
     atoc[21] = 0x02; // DSD 3-in-14
     atoc[32] = 2; // 2 canales
-    atoc[70] = 1; // 1 pista
+    atoc[69] = 1; // 1 pista (offset real Scarlet Book = 69)
     atoc[90] = 1; // charset
 
     // Sector 513: SACDTRL1 (start LSN = 520, length = 14 sectores)
