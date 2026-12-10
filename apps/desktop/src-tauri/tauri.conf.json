@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Moon Converter",
   "version": "0.1.0",
-  "identifier": "com.moon.converter",
+  "identifier": "app.moonconverter.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,13 +12,15 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Moon Converter",
-        "width": 1220,
-        "height": 780,
+        "width": 1240,
+        "height": 790,
         "minWidth": 960,
         "minHeight": 640,
         "resizable": true,
-        "center": true
+        "center": true,
+        "backgroundColor": "#0a0a0a"
       }
     ],
     "security": {
@@ -27,11 +29,24 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
+    "category": "Music",
+    "shortDescription": "Convertidor de audio de alta fidelidad (DFF, DSF, PCM a DSD y SACD ISO)",
+    "copyright": "© 2026 Sara Artemisa R. · MIT",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["Spanish", "English"],
+        "displayLanguageSelector": false
+      }
+    }
   }
 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <clipPath id="moon-ring-clip">
+      <circle cx="512" cy="512" r="326" />
+    </clipPath>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="#0a0a0a" />
+  <g stroke="#f3f3f0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round">
+    <circle cx="512" cy="512" r="326" />
+    <g clip-path="url(#moon-ring-clip)">
+      <circle cx="622" cy="512" r="372" />
+      <circle cx="688" cy="512" r="372" />
+    </g>
+  </g>
+</svg>

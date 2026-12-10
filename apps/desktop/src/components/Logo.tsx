@@ -1,18 +1,26 @@
+import { useId } from "react";
 import styles from "./Logo.module.css";
 
-/** Símbolo Moon: una "O" con una creciente cóncava en su interior (identidad Moon Player). */
+/**
+ * Símbolo Moon Converter: anillo circular con doble creciente cóncava en su interior
+ * (evocando transformación de fase / formato dentro de la familia visual Moon).
+ */
 export function LogoMark({
   size = 24,
-  weight = 4.5,
+  weight = 5.5,
   title,
 }: {
   size?: number | string;
   weight?: number;
   title?: string;
 }) {
+  const clipId = useId();
   const r = 50 - weight / 2;
-  const top = 50 - Math.sqrt(r * r - 11.3 * 11.3);
-  const bottom = 100 - top;
+  const arcR = r * 1.14;
+  // Dos arcos concéntricos paralelos desplazados a la derecha para formar la doble creciente izquierda
+  const cx1 = 50 + r * 0.34;
+  const cx2 = 50 + r * 0.54;
+
   return (
     <svg
       viewBox="0 0 100 100"
@@ -23,11 +31,16 @@ export function LogoMark({
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="50" cy="50" r={r} />
+        </clipPath>
+      </defs>
       <circle cx="50" cy="50" r={r} stroke="currentColor" strokeWidth={weight} />
-      <path
-        d={`M38.7 ${top} C62 ${top + 15} 73 36 73 50 C73 64 62 ${bottom - 15} 38.7 ${bottom} A${r} ${r} 0 1 0 38.7 ${top} Z`}
-        fill="currentColor"
-      />
+      <g clipPath={`url(#${clipId})`} stroke="currentColor" strokeWidth={weight}>
+        <circle cx={cx1} cy="50" r={arcR} />
+        <circle cx={cx2} cy="50" r={arcR} />
+      </g>
     </svg>
   );
 }
@@ -39,7 +52,7 @@ export function Wordmark({ className }: { className?: string }) {
       <span className={styles.moon} aria-hidden>
         Mo
         <span className={styles.o}>
-          <LogoMark size="100%" weight={15} />
+          <LogoMark size="100%" weight={11} />
         </span>
         n
       </span>
