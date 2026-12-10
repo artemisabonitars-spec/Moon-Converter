@@ -2,6 +2,8 @@
   "name": "moon-converter-desktop",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
+  "author": "Sara Artemisa R.",
   "type": "module",
   "scripts": {
     "dev": "vite",

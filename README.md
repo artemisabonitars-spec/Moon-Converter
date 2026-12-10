@@ -63,3 +63,9 @@ cargo run --release -p moon-cli -- convert "master.flac" --format dsf --dsd-rate
 ```powershell
 cargo test --workspace
 ```
+
+## Licencia
+
+Distribuido bajo la **Licencia MIT**. Consulta [LICENSE](LICENSE) y los avisos de dependencias en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+© 2026 Sara Artemisa R.
