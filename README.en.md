@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0-0a0a0a?style=flat-square" alt="Version 0.1.0" />
+  <img src="https://img.shields.io/badge/version-0.2.0-0a0a0a?style=flat-square" alt="Version 0.2.0" />
   <img src="https://img.shields.io/badge/rust-2021-0a0a0a?style=flat-square&logo=rust" alt="Rust 2021" />
   <img src="https://img.shields.io/badge/tauri-v2-0a0a0a?style=flat-square&logo=tauri" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/react-19-0a0a0a?style=flat-square&logo=react" alt="React 19" />

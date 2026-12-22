@@ -2,7 +2,7 @@
 
 > **Español** · [English](DOCUMENTATION.en.md)
 
-Esta guía documenta en detalle la arquitectura, el motor DSP de 64 bits, los contenedores de audio, los comandos IPC de escritorio, la CLI y los flujos de trabajo recomendados de **Moon Converter** (`v0.1.0`, licencia MIT).
+Esta guía documenta en detalle la arquitectura, el motor DSP de 64 bits, los contenedores de audio, los comandos IPC de escritorio, la CLI y los flujos de trabajo recomendados de **Moon Converter** (`v0.2.0`, licencia MIT).
 
 ---
 
@@ -192,9 +192,11 @@ Implementado en `crates/moon-core/src/metadata.rs` y `MetadataEditor.tsx`:
 | `save_dsf_metadata` | `path: String, metadata: TrackMetadata` | `()` | Escribe metadatos ID3v2.3 *in-place* en un `.dsf`. |
 | `start_batch_conversion` | `jobs: Vec<ConversionJob>, config: ConversionConfig` | `Vec<ConversionOutcome>` | Ejecuta la cola en paralelo con `rayon`. |
 | `cancel_conversion` | *(ninguno)* | `()` | Activa la bandera atómica de cancelación cooperativa. |
+| `take_opened_files` | *(ninguno)* | `Vec<String>` | Entrega una sola vez los archivos con los que se abrió el programa. |
 
-**Evento emitido al frontend:**
+**Eventos emitidos al frontend:**
 - `conversion-progress` → payload `ProgressEvent` (`track_id`, `stage`, `progress: 0.0..1.0`, `done`, `output_path`, `error`).
+- `files-opened` → sin datos: otra apertura del programa (p. ej. Moon Player) dejó archivos por recoger con `take_opened_files`.
 
 ### Protección contra sobrescritura
 Si la ruta destino calculada por `resolve_output_path` coincide exactamente con el archivo fuente original (por ejemplo, recortando un `.dsf` en la misma carpeta), Moon Converter añade automáticamente el sufijo `_moon` (`archivo_moon.dsf`) para nunca destruir el original.

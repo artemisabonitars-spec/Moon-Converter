@@ -6,7 +6,7 @@ Moon Converter está licenciado bajo la **Licencia MIT** (ver `LICENSE` / `LICEN
 
 | Crate | Licencia | Uso |
 |---|---|---|
-| `tauri` / `tauri-plugin-dialog` / `tauri-plugin-opener` | Apache-2.0 OR MIT | Marco de aplicación de escritorio y diálogos nativos |
+| `tauri` / `tauri-plugin-dialog` / `tauri-plugin-opener` / `tauri-plugin-single-instance` | Apache-2.0 OR MIT | Marco de aplicación de escritorio y diálogos nativos |
 | `symphonia` | MPL-2.0 | Decodificación de formatos PCM (WAV, FLAC, AIFF, ALAC, MP3, OGG, AAC) |
 | `rustfft` | MIT OR Apache-2.0 | Transformada rápida de Fourier para filtros de fase mínima y pruebas DSP |
 | `rayon` | MIT OR Apache-2.0 | Procesamiento paralelo por canal y por lotes |

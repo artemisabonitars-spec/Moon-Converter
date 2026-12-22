@@ -18,7 +18,7 @@ param(
     [string]$IdentityName = "SaraArtemisaR.MoonConverter",
     [string]$Publisher = "CN=Sara Artemisa R.",
     [string]$PublisherDisplayName = "Sara Artemisa R.",
-    [string]$Version = "0.1.0.0",
+    [string]$Version = "0.2.0.0",
     [switch]$SelfSign,
     [string]$PfxPath = "",
     [string]$PfxPassword = "",

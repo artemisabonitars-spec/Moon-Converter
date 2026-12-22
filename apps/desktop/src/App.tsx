@@ -113,6 +113,21 @@ export default function App() {
     };
   }, [applyProgressEvent, ingestPaths]);
 
+  // Archivos recibidos al abrirse, o con la ventana ya abierta (p. ej. desde Moon Player)
+  useEffect(() => {
+    const receive = () =>
+      api
+        .takeOpenedFiles()
+        .then(ingestPaths)
+        .catch((e) => notify("error", String(e)));
+    const listening = api.onFilesOpened(receive);
+    // Primero se escucha y luego se recoge: así no se pierde lo que llegue entre medias.
+    listening.then(receive).catch(() => {
+      // Fuera del entorno Tauri (vista previa web)
+    });
+    return () => void listening.then((stop) => stop()).catch(() => {});
+  }, [ingestPaths, notify]);
+
   const handleAddFiles = async () => {
     try {
       const paths = await api.pickAudioFiles();

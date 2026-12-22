@@ -102,6 +102,15 @@ export const api = {
     return revealItemInDir(path);
   },
 
+  /** Archivos con los que se abrió el programa (p. ej. desde Moon Player); se entregan una vez. */
+  async takeOpenedFiles(): Promise<string[]> {
+    return invoke<string[]>("take_opened_files");
+  },
+
+  onFilesOpened(cb: () => void): Promise<UnlistenFn> {
+    return listen("files-opened", cb);
+  },
+
   onProgress(cb: (ev: ProgressEvent) => void): Promise<UnlistenFn> {
     return listen<ProgressEvent>("conversion-progress", (event) => cb(event.payload));
   },
