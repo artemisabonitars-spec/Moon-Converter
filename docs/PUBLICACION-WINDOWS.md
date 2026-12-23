@@ -30,10 +30,10 @@ cd ..\..
   -IdentityName "TU_IDENTITY_NAME" `
   -Publisher "CN=TU_PUBLISHER_ID" `
   -PublisherDisplayName "Sara Artemisa R." `
-  -Version "0.1.0.0"
+  -Version "0.2.0.0"
 ```
 
-El paquete se genera en `target\release\bundle\msix\MoonConverter_0.1.0.0_x64.msix` con:
+El paquete se genera en `target\release\bundle\msix\MoonConverter_0.2.0.0_x64.msix` con:
 - `moon-converter-desktop.exe` (frontend + *Source Sans 3* incrustados)
 - `LICENSE.txt` (Licencia MIT) y `THIRD-PARTY-NOTICES.md`
 - Todos los recursos visuales requeridos por Microsoft Store (`StoreLogo`, `Square44x44`, `Square71x71`, `Square150x150`, `Square310x310`, `Wide310x150`, `SplashScreen`)

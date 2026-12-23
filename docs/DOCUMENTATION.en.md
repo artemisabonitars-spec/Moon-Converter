@@ -2,7 +2,7 @@
 
 > [Español](DOCUMENTACION.md) · **English**
 
-This guide documents in detail the architecture, 64-bit DSP engine, audio containers, desktop IPC commands, CLI, and recommended workflows for **Moon Converter** (`v0.1.0`, MIT License).
+This guide documents in detail the architecture, 64-bit DSP engine, audio containers, desktop IPC commands, CLI, and recommended workflows for **Moon Converter** (`v0.2.0`, MIT License).
 
 ---
 
@@ -192,9 +192,11 @@ Implemented in `crates/moon-core/src/metadata.rs` and `MetadataEditor.tsx`:
 | `save_dsf_metadata` | `path: String, metadata: TrackMetadata` | `()` | Writes ID3v2.3 metadata *in-place* to an existing `.dsf`. |
 | `start_batch_conversion` | `jobs: Vec<ConversionJob>, config: ConversionConfig` | `Vec<ConversionOutcome>` | Runs batch conversion in parallel using `rayon`. |
 | `cancel_conversion` | *(none)* | `()` | Sets the atomic cooperative cancellation flag. |
+| `take_opened_files` | *(none)* | `Vec<String>` | Hands over, once, the files the app was opened with. |
 
-**Event emitted to frontend:**
+**Events emitted to frontend:**
 - `conversion-progress` → `ProgressEvent` payload (`track_id`, `stage`, `progress: 0.0..1.0`, `done`, `output_path`, `error`).
+- `files-opened` → no payload: another launch of the app (e.g. Moon Player) left files to collect with `take_opened_files`.
 
 ### Overwrite Protection
 If the output path computed by `resolve_output_path` matches the original source file (for example, trimming a `.dsf` into the same folder), Moon Converter automatically appends the `_moon` suffix (`file_moon.dsf`) so the original is never overwritten.
