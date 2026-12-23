@@ -199,6 +199,8 @@ Implementado en `crates/moon-core/src/metadata.rs` y `MetadataEditor.tsx`:
 ### Protección contra sobrescritura
 Si la ruta destino calculada por `resolve_output_path` coincide exactamente con el archivo fuente original (por ejemplo, recortando un `.dsf` en la misma carpeta), Moon Converter añade automáticamente el sufijo `_moon` (`archivo_moon.dsf`) para nunca destruir el original.
 
+Tampoco reemplaza ningún otro archivo: si el nombre ya existe en la carpeta de destino, o lo usa otra pista del mismo lote, guarda la nueva como `archivo (2).dsf`, `archivo (3).dsf`… Una conversión que falla o se cancela no deja ningún archivo a medias.
+
 ---
 
 ## 8. Referencia completa de la CLI (`moon-cli`)

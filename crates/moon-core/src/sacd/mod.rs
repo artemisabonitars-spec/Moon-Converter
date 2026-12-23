@@ -16,6 +16,10 @@ const FRAME_FORMAT_DSD_3_IN_14: u8 = 2;
 const FRAME_FORMAT_DSD_3_IN_16: u8 = 3;
 
 const DATA_TYPE_AUDIO: u8 = 2;
+/// Frames de audio por segundo en un SACD.
+const FRAMES_PER_SECOND: u32 = 75;
+/// Sectores que puede ocupar como mucho un frame (6 canales sin comprimir: 14).
+const MAX_FRAME_SECTORS: u32 = 16;
 
 /// Descriptor de una pista dentro de un área de un disco SACD ISO.
 #[derive(Debug, Clone)]
@@ -30,6 +34,8 @@ pub struct SacdTrack {
     pub frame_format: u8,
     pub start_lsn: u32,
     pub length_lsn: u32,
+    /// Frames `[primero, fin)` de la pista en el tiempo del área, según `SACDTRL2`.
+    pub frame_range: Option<(u32, u32)>,
     pub duration_ms: f64,
     pub metadata: TrackMetadata,
 }
@@ -218,18 +224,13 @@ impl SacdIsoReader {
     where
         F: FnMut(&[u8], f64) -> MoonResult<()>,
     {
+        if track.is_dst {
+            return self.stream_track_dst(track, on_chunk);
+        }
         let start_lsn = track.start_lsn;
         let end_lsn = track.start_lsn + track.length_lsn;
         let total_lsns = track.length_lsn.max(1) as f64;
         let mut total_bytes_written = 0u64;
-
-        let mut dst_decoder = if track.is_dst {
-            Some(DstDecoder::new(track.channels as usize, track.sample_rate)?)
-        } else {
-            None
-        };
-        let mut dst_frame_buf: Vec<u8> = Vec::with_capacity(64 * 1024);
-        let mut has_started_dst_frame = false;
 
         for lsn in start_lsn..end_lsn {
             let sector = read_sector(
@@ -245,7 +246,13 @@ impl SacdIsoReader {
             let frame_info_count = ((b0 >> 2) & 0x07) as usize;
             let dst_encoded = (b0 & 0x01) != 0;
 
-            if packet_info_count == 0 && !track.is_dst {
+            if dst_encoded {
+                return Err(MoonError::SacdIso(
+                    "Audio DST en una pista marcada como DSD sin comprimir".into(),
+                ));
+            }
+
+            if packet_info_count == 0 {
                 // Fallback para sectores DSD de desplazamiento fijo sin tabla de paquetes
                 let payload_len = match track.frame_format {
                     FRAME_FORMAT_DSD_3_IN_14 => 2016usize,
@@ -259,8 +266,7 @@ impl SacdIsoReader {
                 continue;
             }
 
-            let frame_info_size = if dst_encoded { 4 } else { 3 };
-            let mut payload_offset = 1 + packet_info_count * 2 + frame_info_count * frame_info_size;
+            let mut payload_offset = 1 + packet_info_count * 2 + frame_info_count * 3;
 
             for p in 0..packet_info_count {
                 let p_off = 1 + p * 2;
@@ -268,7 +274,6 @@ impl SacdIsoReader {
                     break;
                 }
                 let word = u16::from_be_bytes([sector[p_off], sector[p_off + 1]]);
-                let frame_start = ((word >> 15) & 1) != 0;
                 let data_type = ((word >> 11) & 0x07) as u8;
                 let pkt_len = (word & 0x07FF) as usize;
 
@@ -282,36 +287,101 @@ impl SacdIsoReader {
                     continue;
                 }
 
-                if dst_encoded || track.is_dst {
-                    if frame_start {
-                        if has_started_dst_frame && !dst_frame_buf.is_empty() {
-                            if let Some(dec) = dst_decoder.as_mut() {
-                                let decoded = dec.decode_frame(&dst_frame_buf)?;
-                                on_chunk(&decoded, progress)?;
-                                total_bytes_written += decoded.len() as u64;
-                            }
-                            dst_frame_buf.clear();
+                on_chunk(payload, progress)?;
+                total_bytes_written += payload.len() as u64;
+            }
+        }
+
+        Ok(total_bytes_written)
+    }
+
+    /// Pista DST: decodifica sus frames completos. Los sectores de los extremos se comparten con
+    /// las pistas vecinas, así que lo que es de cada una lo dice el número de frame; el último
+    /// puede acabar en sectores de la pista siguiente. Un frame corrupto es un error.
+    fn stream_track_dst<F>(&mut self, track: &SacdTrack, mut on_chunk: F) -> MoonResult<u64>
+    where
+        F: FnMut(&[u8], f64) -> MoonResult<()>,
+    {
+        let end_lsn = track.start_lsn.saturating_add(track.length_lsn);
+        let mut decoder = DstDecoder::new(track.channels as usize, track.sample_rate)?;
+        let mut range = track.frame_range;
+        let mut range_checked = false;
+        let mut frame_buf: Vec<u8> = Vec::with_capacity(32 * 1024);
+        let mut in_frame = false;
+        let mut total_bytes_written = 0u64;
+
+        'sectors: for lsn in track.start_lsn..end_lsn.saturating_add(MAX_FRAME_SECTORS) {
+            let sector = match read_sector(
+                &mut self.reader,
+                lsn,
+                self.info.sector_size,
+                self.info.sector_header_offset,
+            ) {
+                Ok(sector) => sector,
+                Err(_) if lsn >= end_lsn => break, // la imagen acaba con esta pista
+                Err(e) => return Err(e),
+            };
+            let progress =
+                ((lsn - track.start_lsn + 1) as f64 / track.length_lsn.max(1) as f64).min(1.0);
+
+            let packet_count = (sector[0] >> 5) as usize;
+            let record_count = ((sector[0] >> 2) & 0x07) as usize;
+            let record_size = if sector[0] & 0x01 != 0 { 4 } else { 3 };
+            let records = 1 + packet_count * 2;
+            let mut offset = records + record_count * record_size;
+            let mut started = 0usize;
+
+            for p in 0..packet_count {
+                let word = u16::from_be_bytes([sector[1 + p * 2], sector[2 + p * 2]]);
+                let len = (word & 0x07FF) as usize;
+                if offset + len > SACD_LSN_SIZE {
+                    break;
+                }
+                let payload = &sector[offset..offset + len];
+                offset += len;
+                if ((word >> 11) & 0x07) as u8 != DATA_TYPE_AUDIO {
+                    continue;
+                }
+
+                if word & 0x8000 != 0 {
+                    if in_frame {
+                        let decoded = decoder.decode_frame(&frame_buf)?;
+                        in_frame = false;
+                        on_chunk(&decoded, progress)?;
+                        total_bytes_written += decoded.len() as u64;
+                    }
+                    let number = (started < record_count).then(|| {
+                        let at = records + started * record_size;
+                        timecode_frames(&sector[at..at + 3])
+                    });
+                    started += 1;
+                    // Los números solo valen si cuadran con la tabla de pistas.
+                    if let (false, Some((first, _)), Some(n)) = (range_checked, range, number) {
+                        range_checked = true;
+                        if n.abs_diff(first) > FRAMES_PER_SECOND {
+                            range = None;
                         }
-                        has_started_dst_frame = true;
                     }
-                    if has_started_dst_frame {
-                        dst_frame_buf.extend_from_slice(payload);
+                    let (before, after) = match (range, number) {
+                        (Some((first, end)), Some(n)) => (n < first, n >= end),
+                        _ => (false, lsn >= end_lsn),
+                    };
+                    if after {
+                        break 'sectors;
                     }
-                } else {
-                    on_chunk(payload, progress)?;
-                    total_bytes_written += payload.len() as u64;
+                    in_frame = !before;
+                    frame_buf.clear();
+                }
+                if in_frame {
+                    frame_buf.extend_from_slice(payload);
                 }
             }
         }
 
-        // Volcar último frame DST pendiente
-        if has_started_dst_frame && !dst_frame_buf.is_empty() {
-            if let Some(dec) = dst_decoder.as_mut() {
-                if let Ok(decoded) = dec.decode_frame(&dst_frame_buf) {
-                    on_chunk(&decoded, 1.0)?;
-                    total_bytes_written += decoded.len() as u64;
-                }
-            }
+        if in_frame {
+            let decoded = decoder.decode_frame(&frame_buf)?;
+            on_chunk(&decoded, 1.0)?;
+            total_bytes_written += decoded.len() as u64;
         }
 
         Ok(total_bytes_written)
@@ -380,7 +450,11 @@ fn parse_area(
     };
     let frame_format = toc0[21] & 0x0F;
     let is_dst = frame_format == FRAME_FORMAT_DST;
-    let channels = (toc0[32] as u16).max(if kind == SacdAreaKind::Stereo { 2 } else { 6 });
+    let channels = match toc0[32] {
+        0 if kind == SacdAreaKind::Stereo => 2,
+        0 => 6,
+        n => n as u16, // 5 en los multicanal 5.0
+    };
     let track_count = toc0[69] as usize;
     let charset = toc0[90];
 
@@ -448,6 +522,12 @@ fn parse_area(
             (approx_bytes * 8.0 * 1000.0) / sample_rate as f64
         };
 
+        let frame_range = trl2.as_ref().and_then(|t2| {
+            let first = timecode_frames(&t2[start_off..start_off + 3]);
+            let count = timecode_frames(&t2[len_off..len_off + 3]);
+            (count > 0).then_some((first, first + count))
+        });
+
         let (track_title, performer, composer) = parse_track_text(&ttxt_sectors, i, charset);
 
         let metadata = TrackMetadata {
@@ -484,6 +564,7 @@ fn parse_area(
             frame_format,
             start_lsn,
             length_lsn,
+            frame_range,
             duration_ms,
             metadata,
         });
@@ -497,6 +578,11 @@ fn parse_area(
         is_dst,
         tracks,
     })
+}
+
+/// Frames de 1/75 s de un código de tiempo `[minutos, segundos, frames]`.
+fn timecode_frames(tc: &[u8]) -> u32 {
+    (tc[0] as u32 * 60 + tc[1] as u32) * FRAMES_PER_SECOND + tc[2] as u32
 }
 
 fn parse_track_text(ttxt: &[u8], track_idx: usize, charset: u8) -> (String, String, String) {
