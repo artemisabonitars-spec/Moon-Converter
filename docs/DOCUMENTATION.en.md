@@ -201,6 +201,8 @@ Implemented in `crates/moon-core/src/metadata.rs` and `MetadataEditor.tsx`:
 ### Overwrite Protection
 If the output path computed by `resolve_output_path` matches the original source file (for example, trimming a `.dsf` into the same folder), Moon Converter automatically appends the `_moon` suffix (`file_moon.dsf`) so the original is never overwritten.
 
+No other file is replaced either: if the name already exists in the destination folder, or another track in the same batch uses it, the new one is saved as `file (2).dsf`, `file (3).dsf`… A conversion that fails or is cancelled leaves no partial file behind.
+
 ---
 
 ## 8. Full CLI Reference (`moon-cli`)

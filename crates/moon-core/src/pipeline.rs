@@ -243,14 +243,66 @@ pub fn resolve_output_path(
 
 /// Ejecuta la conversión completa de una pista (DFF->DSF, DSF->DFF, SACD ISO->DSD, PCM->DSD, o ->WAV),
 /// aplicando recorte de silencios (automático o manual) e incrustando los metadatos editados.
+/// Nunca reemplaza un archivo: si el nombre está ocupado escribe `nombre (2).ext`. Si falla o se
+/// cancela, no deja el archivo a medias.
 pub fn convert_track<F>(
     source: &TrackSourceInfo,
     metadata: &TrackMetadata,
     trim: &TrimConfig,
     config: &ConversionConfig,
     cancel: &AtomicBool,
-    mut on_progress: F,
+    on_progress: F,
 ) -> MoonResult<PathBuf>
+where
+    F: FnMut(ProgressEvent),
+{
+    if cancel.load(Ordering::Relaxed) {
+        return Err(MoonError::Cancelled);
+    }
+    let output_path = claim_output_path(&resolve_output_path(source, metadata, config)?)?;
+    let result = convert_track_to(
+        source,
+        &output_path,
+        metadata,
+        trim,
+        config,
+        cancel,
+        on_progress,
+    );
+    if result.is_err() {
+        let _ = std::fs::remove_file(&output_path);
+    }
+    result.map(|()| output_path)
+}
+
+/// Reserva la ruta, o la primera libre con ` (2)`, ` (3)`…, creando el archivo vacío. Crearlo es
+/// atómico: dos pistas del mismo lote, que van en paralelo, no pueden quedarse con el mismo nombre.
+fn claim_output_path(wanted: &Path) -> MoonResult<PathBuf> {
+    let stem = wanted.file_stem().unwrap_or_default().to_string_lossy();
+    let ext = wanted.extension().unwrap_or_default().to_string_lossy();
+    let mut path = wanted.to_path_buf();
+    let mut n = 1u32;
+    loop {
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(_) => return Ok(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                n += 1;
+                path = wanted.with_file_name(format!("{stem} ({n}).{ext}"));
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
+}
+
+fn convert_track_to<F>(
+    source: &TrackSourceInfo,
+    output_path: &Path,
+    metadata: &TrackMetadata,
+    trim: &TrimConfig,
+    config: &ConversionConfig,
+    cancel: &AtomicBool,
+    mut on_progress: F,
+) -> MoonResult<()>
 where
     F: FnMut(ProgressEvent),
 {
@@ -264,12 +316,6 @@ where
             error: None,
         });
     };
-
-    if cancel.load(Ordering::Relaxed) {
-        return Err(MoonError::Cancelled);
-    }
-
-    let output_path = resolve_output_path(source, metadata, config)?;
 
     // Resolver puntos de recorte (inicio y fin en ms)
     let (trim_start_ms, trim_end_ms) = resolve_trim_bounds(source, trim)?;
@@ -291,7 +337,7 @@ where
             emit(&mut on_progress, "Convirtiendo DFF sin pérdida…", 0.05, false, None);
             convert_dff_lossless(
                 source,
-                &output_path,
+                output_path,
                 metadata,
                 config.output_format,
                 trim_start_ms,
@@ -306,7 +352,7 @@ where
             emit(&mut on_progress, "Procesando DSF sin pérdida…", 0.05, false, None);
             convert_dsf_lossless(
                 source,
-                &output_path,
+                output_path,
                 metadata,
                 config.output_format,
                 trim_start_ms,
@@ -321,7 +367,7 @@ where
             emit(&mut on_progress, "Extrayendo pista SACD ISO…", 0.05, false, None);
             extract_sacd_lossless(
                 source,
-                &output_path,
+                output_path,
                 metadata,
                 config.output_format,
                 trim_start_ms,
@@ -349,7 +395,7 @@ where
 
             if out_fmt == OutputFormat::Wav {
                 emit(&mut on_progress, "Escribiendo WAV…", 0.85, false, None);
-                write_wav_file(&output_path, &pcm, intermediate_pcm_rate, config.pcm_bit_depth)?;
+                write_wav_file(output_path, &pcm, intermediate_pcm_rate, config.pcm_bit_depth)?;
             } else {
                 emit(&mut on_progress, "Modulando Sigma-Delta DSD…", 0.65, false, None);
                 let out_dsd = pcm_to_dsd_planar_msb(
@@ -362,7 +408,7 @@ where
                     config.dc_blocker,
                 )?;
                 emit(&mut on_progress, "Escribiendo archivo DSD…", 0.9, false, None);
-                write_dsd_output(&output_path, out_fmt, &out_dsd, target_dsd_hz, metadata)?;
+                write_dsd_output(output_path, out_fmt, &out_dsd, target_dsd_hz, metadata)?;
             }
         }
 
@@ -410,7 +456,7 @@ where
                 } else {
                     decoded.samples
                 };
-                write_wav_file(&output_path, &pcm_out, config.pcm_sample_rate, config.pcm_bit_depth)?;
+                write_wav_file(output_path, &pcm_out, config.pcm_sample_rate, config.pcm_bit_depth)?;
             } else {
                 emit(
                     &mut on_progress,
@@ -435,13 +481,13 @@ where
                     return Err(MoonError::Cancelled);
                 }
                 emit(&mut on_progress, "Escribiendo contenedor DSD y metadatos…", 0.88, false, None);
-                write_dsd_output(&output_path, out_fmt, &dsd_planar, target_dsd_hz, metadata)?;
+                write_dsd_output(output_path, out_fmt, &dsd_planar, target_dsd_hz, metadata)?;
             }
         }
     }
 
-    emit(&mut on_progress, "Completado", 1.0, true, Some(output_path.clone()));
-    Ok(output_path)
+    emit(&mut on_progress, "Completado", 1.0, true, Some(output_path.to_path_buf()));
+    Ok(())
 }
 
 fn resolve_trim_bounds(
